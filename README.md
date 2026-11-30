@@ -175,7 +175,7 @@ cd .. && ./infra/deploy.sh <IP>                # 이미지 2개 빌드 → 서�
 
 - **HTTPS**: `deploy.sh`가 Caddy 컨테이너(`infra/Caddyfile`)를 앞에 띄운다. Caddy가 80/443을 받아 `otp-server:8080`으로 넘기고, otp-server와 agent는 외부에 포트를 열지 않는다.
   - 도메인 없이 IP로 Let's Encrypt 인증서를 받는다(`https://<IP>`). 유효기간이 약 6일인 단기 인증서라 Caddy가 자동으로 갱신하고, 인증서는 서버의 `/opt/otp-server/caddy`에 저장된다.
-  - `http://<IP>`도 https로 강제 이동하지 않고 그대로 동작한다.
+  - `http://<IP>`는 https로 리다이렉트된다(308). 80번 포트는 인증서 갱신 확인(HTTP-01)에 쓰이므로 닫으면 안 된다.
   - 도메인이 생기면 Caddy의 `SITE_HOST`를 도메인으로 바꾸고 `infra/Caddyfile`의 `tls` 블록을 지우면 일반 인증서를 받는다.
   - 실제 사용자 IP는 Caddy가 붙이는 `X-Forwarded-For`에서 읽는다(사설망 프록시만 신뢰). rate limit이 IP 기준이기 때문.
 - 첫 부팅 시 `init.sh.tftpl`이 SSH 키 등록, Docker 설치, `/opt/otp-server/{.env,data}` 준비를 한다.

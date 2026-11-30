@@ -3,7 +3,7 @@
 # Docker 이미지 2개(Go API 서버, Python AI 에이전트)를 로컬에서 빌드해 서버로 바로 전송하고(레지스트리 없이),
 # 컨테이너를 교체한다. 두 컨테이너는 Docker 네트워크 otp 로 연결된다.
 #
-#   caddy       :80, :443     외부 공개. https 인증서(Let's Encrypt) 자동 발급·갱신, otp-server로 전달
+#   caddy       :80, :443     외부 공개. 80은 https로 리다이렉트 + 인증서 확인용. 인증서 자동 발급·갱신, otp-server로 전달
 #   otp-server  :8080         외부 비공개 (Caddy만 http://otp-server:8080 으로 접근)
 #   agent       :8000         외부 비공개 (otp 네트워크 안에서만 http://agent:8000)
 #
@@ -91,8 +91,7 @@ ssh "root@${HOST}" "
 
 echo "==> health check"
 sleep 3
-curl -fsS -o /dev/null -w "otp-server healthz (http):  %{http_code}\n" "http://${HOST}/healthz" \
-  || echo "otp-server 실패: ssh root@${HOST} docker logs otp-server"
+curl -sS -o /dev/null -w "http -> https redirect: %{http_code} %{redirect_url}\n" "http://${HOST}/healthz" || true
 curl -fsS -o /dev/null -w "otp-server healthz (https): %{http_code}\n" "https://${HOST}/healthz" \
   || echo "https 실패 (처음이면 인증서 발급에 수십 초 걸림): ssh root@${HOST} docker logs caddy"
 ssh "root@${HOST}" "docker exec agent python -c \"import urllib.request as u; print('agent healthz:', u.urlopen('http://localhost:8000/healthz').status)\"" \
