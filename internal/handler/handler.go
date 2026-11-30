@@ -43,7 +43,9 @@ func (h *Handler) Router() *gin.Engine {
 	_ = r.SetTrustedProxies([]string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.1/32"})
 	r.Use(gin.Logger(), gin.Recovery(), middleware.CORS(h.cfg.AllowedOrigins))
 	// General per-IP limit; the AI agent is exempt because it makes many page calls.
-	general := middleware.RateLimit(rate.Limit(20), 60, middleware.ByIP)
+	// 같은 와이파이(같은 공인 IP)의 수십 명이 동시에 써도 걸리지 않을 만큼 넉넉하게 두고,
+	// 요청을 쏟아붓는 경우만 막는다.
+	general := middleware.RateLimit(rate.Limit(200), 600, middleware.ByIP)
 	r.Use(func(c *gin.Context) {
 		if middleware.IsAgent(c, h.cfg.AgentToken) {
 			c.Next()

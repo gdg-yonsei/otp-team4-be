@@ -137,7 +137,7 @@ uv run pytest                                   # 테스트 (OpenAI 호출 없�
 - **카테고리**: `PERSON`, `EVENT`, `INCIDENT`, `SCHEDULE`, `PLACE`, `GROUP`, `MEME`, `OTHER`.
 - `GET /wikis/{id}/pages`는 `?category=`, `?q=`(제목 검색)를 지원한다.
 - 작업 상태 응답에는 명세 필드 외에 `updatedPageIds`, `mode`, `error`(실패 시)가 추가로 포함된다.
-- **Rate limit (429)**: IP당 초당 20회, unlock은 IP+위키당 분당 5회, 생성 요청은 IP+위키당 분당 1회(버스트 5), 위키 생성은 IP당 분당 60회(같은 와이파이의 여러 사람이 동시에 만들 수 있도록).
+- **Rate limit (429)**: IP당 초당 200회(순간 600회, 같은 네트워크의 여러 사용자 대비), unlock은 IP+위키당 분당 5회, 생성 요청은 IP+위키당 분당 1회(버스트 5), 위키 생성은 IP당 분당 60회(같은 와이파이의 여러 사람이 동시에 만들 수 있도록).
 
 ## Docker
 
