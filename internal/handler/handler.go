@@ -58,7 +58,7 @@ func (h *Handler) Router() *gin.Engine {
 	// Swagger UI: /swagger/index.html (OpenAPI JSON: /swagger/doc.json)
 	r.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
-	r.POST("/wikis", middleware.RateLimit(rate.Every(time.Minute/10), 10, middleware.ByIP), h.createWiki)
+	r.POST("/wikis", middleware.RateLimit(rate.Every(time.Minute/60), 60, middleware.ByIP), h.createWiki)
 
 	load := middleware.LoadWiki(h.wikis)
 	// Unlock is reachable without a session; 5 attempts/minute per IP+wiki against brute force.
