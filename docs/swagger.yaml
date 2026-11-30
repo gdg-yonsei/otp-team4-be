@@ -287,7 +287,7 @@ definitions:
         example: 23
         type: integer
       url:
-        example: https://gdgocwiki.vercel.app/wiki/550e8400-e29b-41d4-a716-446655440000
+        example: https://talkipedia.vercel.app/wiki/550e8400-e29b-41d4-a716-446655440000
         type: string
     type: object
   model.GenerationMode:

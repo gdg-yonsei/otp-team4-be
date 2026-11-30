@@ -21,7 +21,7 @@ go test ./...
 | `PORT` | `8080` | |
 | `DB_DRIVER` | `sqlite` | `sqlite` 또는 `postgres` |
 | `DATABASE_URL` | `katalk-wiki.db` | SQLite 파일 경로 또는 Postgres DSN |
-| `PUBLIC_BASE_URL` | `https://gdgocwiki.vercel.app` | 프론트 주소. 위키 응답의 `url`은 `{PUBLIC_BASE_URL}/wiki/{wikiId}` |
+| `PUBLIC_BASE_URL` | `https://talkipedia.vercel.app` | 프론트 주소. 위키 응답의 `url`은 `{PUBLIC_BASE_URL}/wiki/{wikiId}` |
 | `COOKIE_SECURE` | `false` | 운영(HTTPS)에서는 `true` |
 | `SESSION_TTL` | `168h` | 비밀번호 인증 세션 유효기간 |
 | `MAX_UPLOAD_MB` | `50` | 업로드 최대 크기 (초과 시 413) |
@@ -125,7 +125,7 @@ uv run pytest                                   # 테스트 (OpenAI 호출 없�
 
 - **접근 제어**: 비밀번호가 있는 위키는 `/unlock`을 제외한 모든 API에 세션 쿠키(`wiki_session_{wikiId}`, HttpOnly)가 필요하다. 없으면 `401 WIKI_LOCKED`, 비밀번호가 틀리면 `403 WIKI_PASSWORD_INVALID`.
 - **위키 생성자**는 생성 응답에서 바로 세션 쿠키를 받는다.
-- **쿠키 속성**: `HttpOnly`, `Secure`(`COOKIE_SECURE`), `SameSite`(`COOKIE_SAMESITE`, 기본 `lax`). 운영은 프론트(`https://gdgocwiki.vercel.app`)와 API가 다른 사이트라 `none`이고, 이때 `Secure`와 `Partitioned`가 자동으로 붙는다. 프론트는 `fetch(..., { credentials: "include" })`로 호출해야 쿠키가 오간다. Safari처럼 다른 사이트 쿠키를 막는 브라우저에서는 비밀번호 위키 세션이 안 될 수 있으므로, 확실하게 하려면 프론트에서 Vercel rewrites로 API를 같은 도메인 경로(예: `/api/*`)로 프록시한다.
+- **쿠키 속성**: `HttpOnly`, `Secure`(`COOKIE_SECURE`), `SameSite`(`COOKIE_SAMESITE`, 기본 `lax`). 운영은 프론트(`https://talkipedia.vercel.app`)와 API가 다른 사이트라 `none`이고, 이때 `Secure`와 `Partitioned`가 자동으로 붙는다. 프론트는 `fetch(..., { credentials: "include" })`로 호출해야 쿠키가 오간다. Safari처럼 다른 사이트 쿠키를 막는 브라우저에서는 비밀번호 위키 세션이 안 될 수 있으므로, 확실하게 하려면 프론트에서 Vercel rewrites로 API를 같은 도메인 경로(예: `/api/*`)로 프록시한다.
 - **비밀번호 변경** (`PATCH /wikis/{id}` `{"password": "..."}`): 기존 세션을 모두 무효화하고 요청자에게만 새 세션을 준다. `"password": ""`는 비밀번호 제거.
 - **위키 삭제** (`DELETE /wikis/{id}`): 문서, 대화 파일, 생성 작업, 세션까지 한 트랜잭션으로 지운다. 비밀번호 위키는 세션이 필요하다. 진행 중인 AI 작업은 막지 않으며, 그 작업은 다음 API 호출에서 404를 받고 실패한다.
 - **AI 생성**: 위키당 진행 중인 작업은 하나만 허용(`409 GENERATION_IN_PROGRESS`).
