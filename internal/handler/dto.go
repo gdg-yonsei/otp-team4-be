@@ -82,9 +82,10 @@ type JobResponse struct {
 // ---------- pages ----------
 
 type PageSummary struct {
-	ID       string             `json:"id" example:"page_1a2b3c"`
-	Title    string             `json:"title" example:"김철수"`
-	Category model.PageCategory `json:"category" enums:"PERSON,EVENT,INCIDENT,SCHEDULE,PLACE,GROUP,MEME,OTHER"`
+	ID        string             `json:"id" example:"page_1a2b3c"`
+	Title     string             `json:"title" example:"김철수"`
+	Category  model.PageCategory `json:"category" enums:"PERSON,EVENT,INCIDENT,SCHEDULE,PLACE,GROUP,MEME,OTHER"`
+	UpdatedAt time.Time          `json:"updatedAt"`
 }
 
 type PageListResponse struct {

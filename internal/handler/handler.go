@@ -481,7 +481,7 @@ func (h *Handler) listPages(c *gin.Context) {
 	}
 	out := PageListResponse{Pages: make([]PageSummary, len(pages))}
 	for i, p := range pages {
-		out.Pages[i] = PageSummary{ID: p.ID, Title: p.Title, Category: p.Category}
+		out.Pages[i] = PageSummary{ID: p.ID, Title: p.Title, Category: p.Category, UpdatedAt: p.UpdatedAt.UTC()}
 	}
 	c.JSON(http.StatusOK, out)
 }

@@ -195,6 +195,8 @@ definitions:
       title:
         example: 김철수
         type: string
+      updatedAt:
+        type: string
     type: object
   handler.ReportGenerationRequest:
     properties:

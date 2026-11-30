@@ -1150,6 +1150,9 @@ const docTemplate = `{
                 "title": {
                     "type": "string",
                     "example": "김철수"
+                },
+                "updatedAt": {
+                    "type": "string"
                 }
             }
         },
