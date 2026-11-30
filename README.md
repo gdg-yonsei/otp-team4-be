@@ -172,10 +172,15 @@ cd .. && ./infra/deploy.sh <IP>                # 이미지 2개 빌드 → 서�
   └─ agent (Python)        :8000        외부 비공개. otp-server가 http://agent:8000/jobs 로 호출
 ```
 
+- **HTTPS**: `deploy.sh`가 Caddy 컨테이너(`infra/Caddyfile`)를 앞에 띄운다. Caddy가 80/443을 받아 `otp-server:8080`으로 넘기고, otp-server와 agent는 외부에 포트를 열지 않는다.
+  - 도메인 없이 IP로 Let's Encrypt 인증서를 받는다(`https://<IP>`). 유효기간이 약 6일인 단기 인증서라 Caddy가 자동으로 갱신하고, 인증서는 서버의 `/opt/otp-server/caddy`에 저장된다.
+  - `http://<IP>`도 https로 강제 이동하지 않고 그대로 동작한다.
+  - 도메인이 생기면 Caddy의 `SITE_HOST`를 도메인으로 바꾸고 `infra/Caddyfile`의 `tls` 블록을 지우면 일반 인증서를 받는다.
+  - 실제 사용자 IP는 Caddy가 붙이는 `X-Forwarded-For`에서 읽는다(사설망 프록시만 신뢰). rate limit이 IP 기준이기 때문.
 - 첫 부팅 시 `init.sh.tftpl`이 SSH 키 등록, Docker 설치, `/opt/otp-server/{.env,data}` 준비를 한다.
 - 레지스트리 없이 `docker save | ssh docker load`로 이미지를 보낸다. 컨테이너는 `--restart unless-stopped`라 재부팅 후에도 자동 시작된다.
 - `PORT`, `DATABASE_URL`, `AGENT_URL`(otp-server)과 `API_URL`(agent)은 deploy.sh가 컨테이너 기준 값으로 고정한다(.env 값보다 우선). 두 컨테이너는 같은 `/opt/otp-server/.env`를 쓴다.
 - SQLite DB는 서버의 `/opt/otp-server/data/katalk-wiki.db`(부트 디스크). 서버가 교체되지 않도록 `prevent_destroy`를 걸어 두었다.
-- 로그: `ssh root@<IP> docker logs -f otp-server` / `docker logs -f agent`
+- 로그: `ssh root@<IP> docker logs -f otp-server` / `docker logs -f agent` / `docker logs -f caddy`
 - 사용 가능한 이미지 이름 확인: `ncloud_server_image_numbers`에 `output_file = "image.json"`을 넣고 `terraform plan`.
 - `terraform.tfstate`에는 로그인 키의 private key가 평문으로 들어 있으므로 커밋하지 않는다(.gitignore 처리됨).

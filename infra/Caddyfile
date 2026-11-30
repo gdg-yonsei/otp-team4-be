@@ -1,0 +1,25 @@
+# Caddy: 80/443을 받아 otp-server로 넘긴다. deploy.sh가 서버의 /opt/otp-server/caddy-config/에 올린다.
+# {$SITE_HOST}는 deploy.sh가 서버 IP(또는 나중에 도메인)로 넣어 준다.
+{
+	# http 요청을 https로 강제 이동하지 않는다 (기존 http 주소도 계속 동작)
+	auto_https disable_redirects
+	# 브라우저는 IP로 접속할 때 SNI를 보내지 않으므로, 이름 없는 연결에 이 인증서를 쓴다
+	default_sni {$SITE_HOST}
+}
+
+http://{$SITE_HOST} {
+	reverse_proxy otp-server:8080
+}
+
+# Let's Encrypt IP 인증서: 유효기간 약 6일짜리(shortlived)라 Caddy가 자동으로 자주 갱신한다.
+# 소유 확인은 80번(HTTP-01). IP + TLS-ALPN 확인은 Caddy 2.10에서 실패해서 끈다.
+# 도메인을 쓰게 되면 SITE_HOST를 도메인으로 바꾸고 tls 블록은 지워도 된다.
+https://{$SITE_HOST} {
+	tls {
+		issuer acme {
+			profile shortlived
+			disable_tlsalpn_challenge
+		}
+	}
+	reverse_proxy otp-server:8080
+}

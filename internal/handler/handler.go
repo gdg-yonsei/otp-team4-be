@@ -38,6 +38,9 @@ func New(cfg config.Config, wikis *service.WikiService, chats *service.ChatServi
 
 func (h *Handler) Router() *gin.Engine {
 	r := gin.New()
+	// 요청은 Caddy(같은 Docker 네트워크)를 거쳐 들어온다. 사설망에서 온 X-Forwarded-For만 믿고
+	// 실제 사용자 IP를 꺼낸다 (rate limit이 IP 기준). 외부에서 보낸 헤더는 Caddy가 덮어쓴다.
+	_ = r.SetTrustedProxies([]string{"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.1/32"})
 	r.Use(gin.Logger(), gin.Recovery(), middleware.CORS(h.cfg.AllowedOrigins))
 	// General per-IP limit; the AI agent is exempt because it makes many page calls.
 	general := middleware.RateLimit(rate.Limit(20), 60, middleware.ByIP)
