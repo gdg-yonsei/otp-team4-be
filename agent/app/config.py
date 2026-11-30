@@ -21,7 +21,7 @@ class Settings:
     max_input_chars: int = 120_000
     max_output_tokens: int = 24_000
     # 비용 폭주 방지: 조각이 이보다 많으면 작업을 FAILED 처리한다.
-    max_chunks: int = 8
+    max_chunks: int = 12  # 한국어 단톡방 1MB(카톡이 쪼개 내보내는 파일 하나) ≈ 10조각
     max_concurrent_jobs: int = 1
     # 한 작업에서 쓸 문서 수 상한 (문서마다 모델을 한 번씩 호출한다)
     max_pages: int = 40
