@@ -31,6 +31,7 @@ type WikiResponse struct {
 	Name        string    `json:"name" example:"우리들의 위키"`
 	URL         string    `json:"url,omitempty" example:"https://katalk.wiki/w/550e8400-e29b-41d4-a716-446655440000"`
 	HasPassword bool      `json:"hasPassword"`
+	PageCount   int64     `json:"pageCount" example:"23"` // 위키의 문서 수
 	CreatedAt   time.Time `json:"createdAt"`
 }
 

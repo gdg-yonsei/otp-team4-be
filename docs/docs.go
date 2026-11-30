@@ -74,7 +74,7 @@ const docTemplate = `{
                 "tags": [
                     "wikis"
                 ],
-                "summary": "위키 조회",
+                "summary": "위키 조회 (문서 수 pageCount 포함)",
                 "parameters": [
                     {
                         "type": "string",
@@ -1278,6 +1278,11 @@ const docTemplate = `{
                 "name": {
                     "type": "string",
                     "example": "우리들의 위키"
+                },
+                "pageCount": {
+                    "description": "위키의 문서 수",
+                    "type": "integer",
+                    "example": 23
                 },
                 "url": {
                     "type": "string",

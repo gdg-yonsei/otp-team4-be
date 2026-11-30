@@ -117,6 +117,12 @@ PLAN_PROMPT = """
 - INCIDENT: 사건사고, 갈등, 논란, 대화방에서 화제가 된 해프닝.
   일반적인 여행이나 모임은 EVENT로 분류하세요.
 - 같은 대상의 문서는 하나만.
+- 같은 종류의 모임, 놀이, 약속이 여러 날 반복되면 날짜별로 나누지 말고
+  한 문서로 묶으세요. 제목에 날짜를 넣지 마세요.
+  예: '인물퀴즈', '세미나실 모임', '학식 약속' (O)
+      '11월 26일 인물퀴즈', '11월 27일 인물퀴즈' (X)
+  existing_pages에 같은 종류의 문서가 있으면 새로 만들지 말고 그 문서를 update하세요.
+- 여행, 행사처럼 한 번뿐인 일은 날짜를 넣어도 됩니다. 예: 2026 여름 MT
 - title은 위키 문서 제목답게 짧고 구체적으로 쓰세요. 예: 2026 여름 MT, 치킨 정산 사건
 - summary에는 create면 그 문서가 다룰 내용, update면 이 대화에서 보탤 새 내용을
   (관련 인물, 날짜, 핵심 일화, 드립 포인트) 2~4문장으로 쓰세요. 작성 단계에서 참고합니다.
@@ -248,9 +254,15 @@ UPDATE_PROMPT = """
   current_content에 보태고, 문서 전체 본문을 돌려주세요.
 - 기존 내용은 문장, 드립, 링크까지 그대로 두세요. 지우거나 요약해서 줄이지 마세요.
   새 대화와 명백히 어긋나는 내용만 고치세요.
-- 기존 문서의 소제목 구조를 그대로 유지하고, 새 내용은 알맞은 섹션 안에 넣으세요.
-  알맞은 섹션이 없으면 마지막 섹션 안에 '###' 소제목을 만들어 넣으세요.
-- 기존 본문에 이미 있는 일화나 어록은 다시 쓰지 마세요.
+- 기존 문서의 소제목 구조를 그대로 유지하고, 새 내용은 내용에 맞는 기존 섹션
+  안에 녹여 넣으세요. 예: 새 일화는 '사건'에 날짜순으로, 새 발언은 '어록'에,
+  새 관계는 '인간관계'의 해당 인물 항목에.
+- '보충 기록', '추가 내용', '업데이트', 'O월 O일 기록'처럼 새 내용을 따로 모아
+  덧붙이는 섹션이나 소제목을 절대 만들지 마세요.
+  current_content에 이미 그런 섹션이 있으면, 그 내용을 알맞은 섹션으로
+  옮겨 정리하고 그 섹션은 없애세요. 옮기는 내용은 지우지 마세요.
+- 기존 본문에 이미 있는 일화, 어록, 설명은 다시 쓰지 마세요.
+  같은 일화를 다른 섹션에서 또 설명하지 마세요.
 - 문체, 분량, Markdown, 문서 간 링크 규칙은 [작업 write]와 같습니다.
 - title과 category는 target의 값을 그대로 쓰세요.
 - 보탤 새 내용이 없으면 current_content를 그대로 돌려주세요.
@@ -301,6 +313,9 @@ def participants_of(messages: list[dict], excluded: frozenset[str] = frozenset()
             counts[a] = counts.get(a, 0) + 1
     return sorted(counts, key=lambda a: -counts[a])
 
+
+# 편집 때 새 내용을 섹션에 녹이지 않고 따로 붙인 소제목 (예: '### 11월 24~25일 보충 기록').
+APPENDIX_HEADING = re.compile(r"^#{2,4}\s.*(보충|추가 내용|추가 기록|업데이트|update)", re.M | re.I)
 
 WIKI_LINK = re.compile(r"\[\[([^\[\]|\n]+?)(?:\|([^\[\]\n]*))?\]\]")
 
@@ -400,7 +415,7 @@ class OpenAIGenerator:
         max_chunks: int,
         attempts: int = 2,
         excluded_senders: frozenset[str] = frozenset(),
-        max_pages: int = 40,
+        max_pages: int = 60,
         write_concurrency: int = 20,
         write_max_output_tokens: int = 12_000,
         write_timeout: float = 90.0,
@@ -469,17 +484,24 @@ class OpenAIGenerator:
         """만들 문서와 고칠 문서 목록. 참여자 PERSON → 나머지 순."""
         by_key = {normalize_title(p["title"]): p for p in existing}
         planned: dict[str, Planned] = {}
+        shown = [{"title": p["title"], "category": p["category"]} for p in existing]
 
-        for i, chat in enumerate(chats):
+        # 조각마다 계획을 동시에 세운다 (조각 수만큼 순서대로 기다리지 않도록).
+        # 여러 조각에서 같은 제목이 나오면 아래에서 하나로 합친다.
+        async def plan_one(i: int, chat: str) -> WikiPlan:
             log.info("plan chunk %d/%d (%d messages)", i + 1, len(chats), len(chunks[i]))
-            shown = [{"title": p["title"], "category": p["category"]} for p in existing]
-            shown += [{"title": p.title, "category": p.category} for p in planned.values() if p.action == "create"]
-            plan = await self._retry(lambda: self._parse(
+            return await self._retry(lambda: self._parse(
                 chat, {"task": "plan", "existing_pages": shown}, WikiPlan,
                 reasoning_effort=self.plan_reasoning_effort))
+
+        plans = await asyncio.gather(*(plan_one(i, c) for i, c in enumerate(chats)))
+        for i, plan in enumerate(plans):
             for p in plan.pages:
                 key = normalize_title(p.title)
-                if not p.title.strip() or key in planned:
+                if not p.title.strip():
+                    continue
+                if key in planned:  # 다른 조각에서도 나온 대상: 다룰 내용만 합친다
+                    planned[key].summary = (planned[key].summary + " " + p.summary).strip()
                     continue
                 if key in by_key:  # 이미 있는 문서면 모델이 뭐라고 했든 편집
                     page = by_key[key]
@@ -558,6 +580,9 @@ class OpenAIGenerator:
         new = page.content.strip()
         if not new:
             raise ValueError(f"'{plan.title}' 편집 결과가 비어 있습니다.")
+        # 새 내용을 섹션에 녹이지 않고 '보충 기록' 같은 섹션을 덧붙이면 다시 시도한다.
+        if len(APPENDIX_HEADING.findall(new)) > len(APPENDIX_HEADING.findall(old)):
+            raise ValueError(f"'{plan.title}' 편집 결과에 덧붙이기 섹션(보충 기록 등)이 생겼습니다.")
         # 기존 내용을 지우거나 요약해 버리는 것을 막는다 (다시 시도).
         if len(new) < len(old) * 0.85:
             raise ValueError(f"'{plan.title}' 편집 결과가 기존보다 많이 짧습니다 ({len(old)} → {len(new)}자).")

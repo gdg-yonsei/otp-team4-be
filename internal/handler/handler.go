@@ -187,7 +187,7 @@ func (h *Handler) unlock(c *gin.Context) {
 
 // getWiki godoc
 //
-//	@Summary	위키 조회
+//	@Summary	위키 조회 (문서 수 pageCount 포함)
 //	@Tags		wikis
 //	@Produce	json
 //	@Param		wikiId	path		string	true	"위키 ID (UUID)"
@@ -197,7 +197,15 @@ func (h *Handler) unlock(c *gin.Context) {
 //	@Security	AgentToken
 //	@Router		/wikis/{wikiId} [get]
 func (h *Handler) getWiki(c *gin.Context) {
-	c.JSON(http.StatusOK, h.wikiResp(middleware.Wiki(c), true))
+	w := middleware.Wiki(c)
+	r := h.wikiResp(w, true)
+	n, err := h.pages.Count(c.Request.Context(), w.ID)
+	if err != nil {
+		middleware.Abort(c, err)
+		return
+	}
+	r.PageCount = n
+	c.JSON(http.StatusOK, r)
 }
 
 // deleteWiki godoc
@@ -258,7 +266,12 @@ func (h *Handler) updateWiki(c *gin.Context) {
 		}
 		h.setSessionCookie(c, w.ID, token, exp)
 	}
-	c.JSON(http.StatusOK, h.wikiResp(w, true))
+	r := h.wikiResp(w, true)
+	if r.PageCount, err = h.pages.Count(c.Request.Context(), w.ID); err != nil {
+		middleware.Abort(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, r)
 }
 
 // ---------- chats ----------

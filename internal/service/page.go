@@ -49,6 +49,13 @@ func (s *PageService) List(ctx context.Context, wikiID string, f PageFilter) ([]
 	return pages, err
 }
 
+// Count returns the number of pages in the wiki.
+func (s *PageService) Count(ctx context.Context, wikiID string) (int64, error) {
+	var n int64
+	err := s.db.WithContext(ctx).Model(&model.Page{}).Where("wiki_id = ?", wikiID).Count(&n).Error
+	return n, err
+}
+
 func escapeLike(s string) string {
 	return strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 }

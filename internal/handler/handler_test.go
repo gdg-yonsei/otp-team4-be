@@ -266,6 +266,10 @@ func TestEndToEnd(t *testing.T) {
 	if u, _ := list.Pages[0]["updatedAt"].(string); u == "" || strings.HasPrefix(u, "0001-") {
 		t.Fatalf("list pages missing updatedAt: %v", list.Pages[0])
 	}
+	var w2 map[string]any
+	if owner.do("GET", base, nil, &w2); w2["pageCount"] != float64(2) {
+		t.Fatalf("wiki pageCount: %v", w2)
+	}
 	owner.do("GET", base+"/pages?category=PERSON", nil, &list)
 	if len(list.Pages) != 1 {
 		t.Fatalf("filter pages: %v", list)

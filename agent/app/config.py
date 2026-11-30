@@ -24,7 +24,7 @@ class Settings:
     max_chunks: int = 12  # 한국어 단톡방 1MB(카톡이 쪼개 내보내는 파일 하나) ≈ 10조각
     max_concurrent_jobs: int = 1
     # 한 작업에서 쓸 문서 수 상한 (문서마다 모델을 한 번씩 호출한다)
-    max_pages: int = 40
+    max_pages: int = 60
     # 문서 작성 동시 호출 수. 높을수록 빠르지만 OpenAI 분당 토큰 한도(TPM)에 걸리기 쉽다.
     write_concurrency: int = 20
     # 모델 추론량: minimal | low | medium | high. 빈 값이면 모델 기본값.

@@ -172,7 +172,7 @@ def test_participants_of_sorted_by_count_and_excludes_bots():
 EVENT = "## 개요\n## 참여자\n## 일정\n## 사건 내용\n## 진행 상태\n"
 
 
-def make_gen(plans, contents=None, fail=(), update=lambda old: old + "\n추가 내용"):
+def make_gen(plans, contents=None, fail=(), update=lambda old: old + "\n새 일화", max_input_chars=100_000):
     """_parse를 가짜로 바꾼 생성기.
     plans: 조각마다 돌려줄 계획 [(title, category) 또는 (title, category, action), ...]
     contents: 제목별 본문 (없으면 카테고리 기본 본문)
@@ -180,7 +180,7 @@ def make_gen(plans, contents=None, fail=(), update=lambda old: old + "\n추가 �
     update: 편집 결과 = update(기존 본문)
     """
     from app.generator import PagePlan, WikiPage, WikiPlan
-    gen = OpenAIGenerator(api_key="x", model="m", max_input_chars=100_000, max_output_tokens=1000,
+    gen = OpenAIGenerator(api_key="x", model="m", max_input_chars=max_input_chars, max_output_tokens=1000,
                           max_chunks=8, excluded_senders=frozenset({"채팅봇"}))
     calls = {"plan": [], "write": [], "update": []}
     plans = list(plans)
@@ -242,7 +242,7 @@ def test_generate_updates_existing_pages_including_human_ones():
     assert set(got) == {("update", "a"), ("create", "B"), ("update", "모임")}  # 없는 '유령' update는 무시
     upd = got[("update", "모임")]
     assert upd["id"] == "p2" and upd["version"] == 2 and upd["category"] == "SCHEDULE"
-    assert upd["content"] == "## 메모\n사람이 씀\n추가 내용" and upd["unchanged"] is False
+    assert upd["content"] == "## 메모\n사람이 씀\n새 일화" and upd["unchanged"] is False
     assert "[[옛링크]]" in got[("update", "a")]["content"]  # 원래 있던 링크는 지우지 않는다
     assert "old_content" not in upd
     assert calls["update"][0]["current_content"]
@@ -324,3 +324,21 @@ def test_reasoning_effort_per_stage():
     ex, load = existing_pages(("p1", "B", "PERSON", PERSON))
     gen_run(gen, msgs("A", "B"), ex, load)
     assert sorted(seen) == [("plan", "medium"), ("update", "low"), ("write", "low")]
+
+
+def test_update_that_adds_appendix_section_is_retried_then_dropped():
+    gen, calls = make_gen([[]], update=lambda old: old + "\n### 11월 24일 보충 기록\n새 일화")
+    ex, load = existing_pages(("p1", "A", "PERSON", PERSON))
+    pages = gen_run(gen, msgs("A", "B"), ex, load)
+    assert [p["title"] for p in pages] == ["B"] and len(calls["update"]) == 2
+
+
+def test_plans_all_chunks_in_parallel_and_merges_same_target():
+    # 조각 3개, 모두 '인물퀴즈'를 계획 → 문서 하나, 다룰 내용은 합쳐서 전달
+    gen, calls = make_gen([[("인물퀴즈", "EVENT")]] * 3, max_input_chars=130)
+    m = msgs("A", "A", "A", "A", "A", "A")
+    pages = gen_run(gen, m)
+    assert len(calls["plan"]) == 3
+    assert [p["title"] for p in pages].count("인물퀴즈") == 1
+    quiz = next(t for t in calls["write"] if t["target"]["title"] == "인물퀴즈")
+    assert quiz["target"]["summary"] == "s s s"

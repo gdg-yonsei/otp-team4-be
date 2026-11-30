@@ -282,6 +282,10 @@ definitions:
       name:
         example: 우리들의 위키
         type: string
+      pageCount:
+        description: 위키의 문서 수
+        example: 23
+        type: integer
       url:
         example: https://katalk.wiki/w/550e8400-e29b-41d4-a716-446655440000
         type: string
@@ -414,7 +418,7 @@ paths:
             $ref: '#/definitions/apperr.Error'
       security:
       - AgentToken: []
-      summary: 위키 조회
+      summary: 위키 조회 (문서 수 pageCount 포함)
       tags:
       - wikis
     patch:
