@@ -102,7 +102,7 @@ func bindJSON(c *gin.Context, v any) bool {
 }
 
 func (h *Handler) setSessionCookie(c *gin.Context, wikiID, token string, exp time.Time) {
-	http.SetCookie(c.Writer, &http.Cookie{
+	ck := &http.Cookie{
 		Name:     middleware.SessionCookieName(wikiID),
 		Value:    token,
 		Path:     "/",
@@ -111,7 +111,19 @@ func (h *Handler) setSessionCookie(c *gin.Context, wikiID, token string, exp tim
 		HttpOnly: true,
 		Secure:   h.cfg.CookieSecure,
 		SameSite: http.SameSiteLaxMode,
-	})
+	}
+	switch h.cfg.CookieSameSite {
+	case "strict":
+		ck.SameSite = http.SameSiteStrictMode
+	case "none":
+		// 프론트(다른 사이트)에서 fetch(credentials: "include")로 보낼 때 필요하다.
+		// 브라우저는 SameSite=None이면 Secure를 요구하고, Partitioned(CHIPS)를 붙이면
+		// 서드파티 쿠키를 막는 설정에서도 "프론트 사이트 전용"으로 저장된다.
+		ck.SameSite = http.SameSiteNoneMode
+		ck.Secure = true
+		ck.Partitioned = true
+	}
+	http.SetCookie(c.Writer, ck)
 }
 
 // ---------- wikis ----------

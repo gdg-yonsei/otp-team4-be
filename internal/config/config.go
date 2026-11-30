@@ -13,6 +13,8 @@ type Config struct {
 	DatabaseURL    string
 	PublicBaseURL  string
 	CookieSecure   bool
+	// CookieSameSite: lax | strict | none. 프론트와 API가 다른 사이트면 none (Secure 필수).
+	CookieSameSite string
 	SessionTTL     time.Duration
 	MaxUploadBytes int64
 	AllowedOrigins []string
@@ -30,6 +32,7 @@ func Load() Config {
 		DatabaseURL:    env("DATABASE_URL", "katalk-wiki.db"),
 		PublicBaseURL:  strings.TrimRight(env("PUBLIC_BASE_URL", "https://katalk.wiki"), "/"),
 		CookieSecure:   envBool("COOKIE_SECURE", false),
+		CookieSameSite: strings.ToLower(env("COOKIE_SAMESITE", "lax")),
 		SessionTTL:     envDuration("SESSION_TTL", 7*24*time.Hour),
 		MaxUploadBytes: int64(envInt("MAX_UPLOAD_MB", 50)) << 20,
 		AllowedOrigins: splitNonEmpty(env("ALLOWED_ORIGINS", "")),
