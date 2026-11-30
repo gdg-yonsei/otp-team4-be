@@ -146,7 +146,7 @@ func TestEndToEnd(t *testing.T) {
 		t.Fatalf("create wiki: %d", s)
 	}
 	id := wiki["id"].(string)
-	if wiki["hasPassword"] != true || !strings.HasSuffix(wiki["url"].(string), "/w/"+id) {
+	if wiki["hasPassword"] != true || !strings.HasSuffix(wiki["url"].(string), "/wiki/"+id) {
 		t.Fatalf("bad wiki response: %v", wiki)
 	}
 	base := "/wikis/" + id

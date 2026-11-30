@@ -21,7 +21,7 @@ go test ./...
 | `PORT` | `8080` | |
 | `DB_DRIVER` | `sqlite` | `sqlite` 또는 `postgres` |
 | `DATABASE_URL` | `katalk-wiki.db` | SQLite 파일 경로 또는 Postgres DSN |
-| `PUBLIC_BASE_URL` | `https://katalk.wiki` | 위키 생성 응답의 `url` 접두사 |
+| `PUBLIC_BASE_URL` | `https://gdgocwiki.vercel.app` | 프론트 주소. 위키 응답의 `url`은 `{PUBLIC_BASE_URL}/wiki/{wikiId}` |
 | `COOKIE_SECURE` | `false` | 운영(HTTPS)에서는 `true` |
 | `SESSION_TTL` | `168h` | 비밀번호 인증 세션 유효기간 |
 | `MAX_UPLOAD_MB` | `50` | 업로드 최대 크기 (초과 시 413) |
@@ -133,7 +133,7 @@ uv run pytest                                   # 테스트 (OpenAI 호출 없�
   - 에이전트에 전달되기 전에 서버가 재시작되면, 시작 시 다시 전달한다.
 - **문서 제목**은 위키 안에서 유일하다(`409 PAGE_TITLE_DUPLICATE`). 하위 문서는 `김철수/논란 및 사건사고` 형식.
 - **문서 수정**은 `version` 기반 낙관적 잠금. 불일치 시 `409 PAGE_VERSION_CONFLICT`. `title`, `category`도 수정 가능.
-- **문서 본문**은 Markdown이고, 다른 문서로 가는 링크는 위키식 `[[제목]]`이다 (별칭 `[[제목|글자]]`는 AI가 쓰지 않는다). 프론트는 `[[X]]`를 `/w/{wikiId}/X` 같은 문서 링크로 바꿔 렌더링하고, 없는 제목이면 빨간 링크로 보여 주면 된다. AI 에이전트는 생성 후 위키에 없는 제목으로 가는 링크를 일반 글자로 풀어 둔다.
+- **문서 본문**은 Markdown이고, 다른 문서로 가는 링크는 위키식 `[[제목]]`이다 (별칭 `[[제목|글자]]`는 AI가 쓰지 않는다). 프론트는 `[[X]]`를 `/wiki/{wikiId}/X` 같은 문서 링크로 바꿔 렌더링하고, 없는 제목이면 빨간 링크로 보여 주면 된다. AI 에이전트는 생성 후 위키에 없는 제목으로 가는 링크를 일반 글자로 풀어 둔다.
 - **카테고리**: `PERSON`, `EVENT`, `INCIDENT`, `SCHEDULE`, `PLACE`, `GROUP`, `MEME`, `OTHER`.
 - `GET /wikis/{id}/pages`는 `?category=`, `?q=`(제목 검색)를 지원한다.
 - 작업 상태 응답에는 명세 필드 외에 `updatedPageIds`, `mode`, `error`(실패 시)가 추가로 포함된다.

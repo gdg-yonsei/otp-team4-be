@@ -1286,7 +1286,7 @@ const docTemplate = `{
                 },
                 "url": {
                     "type": "string",
-                    "example": "https://katalk.wiki/w/550e8400-e29b-41d4-a716-446655440000"
+                    "example": "https://gdgocwiki.vercel.app/wiki/550e8400-e29b-41d4-a716-446655440000"
                 }
             }
         },

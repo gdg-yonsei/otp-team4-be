@@ -131,7 +131,7 @@ func (h *Handler) setSessionCookie(c *gin.Context, wikiID, token string, exp tim
 func (h *Handler) wikiResp(w *model.Wiki, withURL bool) WikiResponse {
 	r := WikiResponse{ID: w.ID, Name: w.Name, HasPassword: w.HasPassword(), CreatedAt: w.CreatedAt.UTC()}
 	if withURL {
-		r.URL = h.cfg.PublicBaseURL + "/w/" + w.ID
+		r.URL = h.cfg.PublicBaseURL + "/wiki/" + w.ID
 	}
 	return r
 }

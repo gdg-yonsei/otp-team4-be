@@ -30,7 +30,7 @@ func Load() Config {
 		Port:           env("PORT", "8080"),
 		DBDriver:       env("DB_DRIVER", "sqlite"),
 		DatabaseURL:    env("DATABASE_URL", "katalk-wiki.db"),
-		PublicBaseURL:  strings.TrimRight(env("PUBLIC_BASE_URL", "https://katalk.wiki"), "/"),
+		PublicBaseURL:  strings.TrimRight(env("PUBLIC_BASE_URL", "https://gdgocwiki.vercel.app"), "/"),
 		CookieSecure:   envBool("COOKIE_SECURE", false),
 		CookieSameSite: strings.ToLower(env("COOKIE_SAMESITE", "lax")),
 		SessionTTL:     envDuration("SESSION_TTL", 7*24*time.Hour),
