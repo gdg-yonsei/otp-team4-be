@@ -89,10 +89,9 @@ const (
 
 type GenerationMode string
 
-const (
-	ModeMerge      GenerationMode = "MERGE"
-	ModeRegenerate GenerationMode = "REGENERATE"
-)
+// ModeMerge is the only mode: new chats add pages and enrich existing ones.
+// (REGENERATE was removed; old jobs in the DB may still carry that value.)
+const ModeMerge GenerationMode = "MERGE"
 
 type GenerationJob struct {
 	ID             string         `gorm:"primaryKey;size:64"`

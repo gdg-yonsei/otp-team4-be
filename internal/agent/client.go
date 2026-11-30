@@ -170,15 +170,6 @@ func (d *Dispatcher) dispatch(ctx context.Context, jobID string) error {
 		return err
 	}
 
-	if job.Mode == model.ModeRegenerate {
-		// Remove pages the AI created that nobody has edited since; human edits are kept.
-		n, err := d.pages.DeleteAIOnly(ctx, job.WikiID)
-		if err != nil {
-			return err
-		}
-		slog.Info("regenerate: removed AI-only pages", "job", job.ID, "count", n)
-	}
-
 	req := Request{JobID: job.ID, WikiID: wiki.ID, WikiName: wiki.Name, Mode: job.Mode}
 	for _, c := range chats {
 		req.Chats = append(req.Chats, Chat{ID: c.ID, FileName: c.FileName, MessageCount: c.MessageCount,

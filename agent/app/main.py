@@ -2,9 +2,9 @@
 
 Go 서버가 POST /jobs 로 작업을 넘기면 즉시 202로 접수하고, 백그라운드에서
   1. PATCH .../generations/{jobId}  PROCESSING
-  2. 대화 메시지 → OpenAI로 문서 생성
-  3. POST /wikis/{wikiId}/pages     (같은 제목이 있으면 건너뜀)
-  4. PATCH .../generations/{jobId}  COMPLETED(createdPageIds) 또는 FAILED(error)
+  2. 대화 메시지 → OpenAI로 새 문서 작성 + 관련 기존 문서 편집
+  3. POST /wikis/{wikiId}/pages (새 문서), PATCH .../pages/{id} (기존 문서, version 포함)
+  4. PATCH .../generations/{jobId}  COMPLETED(createdPageIds, updatedPageIds) 또는 FAILED(error)
 를 수행한다. Go 서버 쪽 요청 타임아웃(AGENT_TIMEOUT)이 짧기 때문에 생성이 끝날 때까지
 응답을 붙잡고 있으면 안 된다.
 """
@@ -15,7 +15,6 @@ import asyncio
 import hmac
 import logging
 from contextlib import asynccontextmanager
-from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel
@@ -47,7 +46,7 @@ class JobRequest(BaseModel):
     jobId: str
     wikiId: str
     wikiName: str
-    mode: Literal["MERGE", "REGENERATE"]
+    mode: str = "MERGE"  # 현재 MERGE만 있다
     chats: list[Chat]
 
 
@@ -77,27 +76,35 @@ async def run_job(job: JobRequest, backend: Backend, generator: Generator) -> No
         return
 
     created: list[str] = []
+    updated: list[str] = []
     try:
         messages = collect_messages(job.chats)
         if not messages:
             raise ValueError("대화에서 메시지를 찾지 못했습니다.")
 
-        # MERGE든 REGENERATE든 지금 남아 있는 문서는 건드리지 않는다.
-        # (REGENERATE면 Go 서버가 사람이 손대지 않은 AI 문서를 이미 지워 둔 상태)
-        existing = await backend.list_titles(wiki)
-        pages = await generator.generate(messages, existing)
+        # 기존 문서는 누가 썼든(사람이 쓰거나 고친 문서 포함) 새 대화 내용이 있으면 편집한다.
+        existing = await backend.list_pages(wiki)
+        results = await generator.generate(messages, existing, lambda pid: backend.get_page(wiki, pid))
 
-        for page in pages:
+        for r in results:
             try:
-                created.append(await backend.create_page(wiki, page))
+                if r["action"] == "update":
+                    if r.get("unchanged"):
+                        continue
+                    updated.append(await backend.update_page(wiki, r["id"], r["content"], r["version"]))
+                else:
+                    page = {k: r[k] for k in ("title", "category", "content")}
+                    created.append(await backend.create_page(wiki, page))
             except Conflict:
-                log.info("title already exists, skipped: %s", page["title"])
-        await backend.report(wiki, jid, "COMPLETED", created_page_ids=created)
-        log.info("job %s completed: %d pages", jid, len(created))
+                # create: 그사이 같은 제목이 생김 / update: 그사이 누가 먼저 고침(version 불일치)
+                log.info("%s skipped (conflict): %s", r["action"], r["title"])
+        await backend.report(wiki, jid, "COMPLETED", created_page_ids=created, updated_page_ids=updated)
+        log.info("job %s completed: %d created, %d updated", jid, len(created), len(updated))
     except Exception as e:
         log.exception("job %s failed", jid)
         try:
-            await backend.report(wiki, jid, "FAILED", created_page_ids=created, error=str(e)[:500])
+            await backend.report(wiki, jid, "FAILED", created_page_ids=created,
+                                 updated_page_ids=updated, error=str(e)[:500])
         except Exception:
             log.exception("report FAILED for job %s", jid)
 

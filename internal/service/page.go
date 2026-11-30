@@ -199,12 +199,3 @@ func (s *PageService) Delete(ctx context.Context, wikiID, pageID string) error {
 	}
 	return nil
 }
-
-// DeleteAIOnly removes pages that were created by the AI and never edited by
-// a person. Used by REGENERATE mode so human edits are never lost.
-func (s *PageService) DeleteAIOnly(ctx context.Context, wikiID string) (int64, error) {
-	res := s.db.WithContext(ctx).
-		Where("wiki_id = ? AND created_by = ? AND last_editor = ?", wikiID, model.EditorAI, model.EditorAI).
-		Delete(&model.Page{})
-	return res.RowsAffected, res.Error
-}

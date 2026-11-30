@@ -3,6 +3,7 @@ package handler_test
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"mime/multipart"
 	"net/http"
 	"net/http/cookiejar"
@@ -270,14 +271,9 @@ func TestEndToEnd(t *testing.T) {
 		t.Fatalf("filter pages: %v", list)
 	}
 
-	// REGENERATE removes AI-only pages but keeps human pages
-	j = runJob("REGENERATE")
-	if j["status"] != "COMPLETED" || j["createdPages"].(float64) != 1 {
-		t.Fatalf("regenerate: %v", j)
-	}
-	owner.do("GET", base+"/pages", nil, &list)
-	if len(list.Pages) != 2 {
-		t.Fatalf("after regenerate: %v", list)
+	var bad map[string]any
+	if s := owner.do("POST", base+"/generations", map[string]any{"chatIds": []string{chat["id"].(string)}, "mode": "REGENERATE"}, &bad); s != 400 || !strings.Contains(fmt.Sprint(bad["message"]), "MERGE") {
+		t.Fatalf("REGENERATE should be rejected: %d %v", s, bad)
 	}
 
 	if s := owner.do("DELETE", base+"/pages/"+pid, nil, nil); s != 204 {

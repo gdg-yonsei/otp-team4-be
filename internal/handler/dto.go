@@ -51,7 +51,7 @@ type ChatListResponse struct {
 
 type CreateGenerationRequest struct {
 	ChatIDs []string             `json:"chatIds" example:"chat_9f1c2a"`
-	Mode    model.GenerationMode `json:"mode" enums:"MERGE,REGENERATE" example:"MERGE"`
+	Mode    model.GenerationMode `json:"mode,omitempty" enums:"MERGE" example:"MERGE"` // 생략하면 MERGE
 }
 
 type CreateGenerationResponse struct {
@@ -69,7 +69,7 @@ type ReportGenerationRequest struct {
 type JobResponse struct {
 	JobID          string               `json:"jobId" example:"job_9f1c2a"`
 	Status         model.JobStatus      `json:"status" enums:"PENDING,PROCESSING,COMPLETED,FAILED"`
-	Mode           model.GenerationMode `json:"mode" enums:"MERGE,REGENERATE"`
+	Mode           model.GenerationMode `json:"mode" enums:"MERGE"`
 	CreatedPages   int                  `json:"createdPages"`
 	UpdatedPages   int                  `json:"updatedPages"`
 	CreatedPageIDs []string             `json:"createdPageIds"`

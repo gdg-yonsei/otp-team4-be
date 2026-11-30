@@ -312,7 +312,7 @@ const docTemplate = `{
                         "AgentToken": []
                     }
                 ],
-                "description": "작업을 만들고 AI 에이전트 서버로 전달한다(비동기). 위키당 진행 중인 작업은 하나만 허용.\nREGENERATE는 AI가 만들고 사람이 수정하지 않은 문서를 먼저 지운다.",
+                "description": "작업을 만들고 AI 에이전트 서버로 전달한다(비동기). 위키당 진행 중인 작업은 하나만 허용.\nmode는 MERGE만 있다(생략 가능): 새 대화로 새 문서를 만들고 기존 문서도 보강한다.",
                 "consumes": [
                     "application/json"
                 ],
@@ -918,9 +918,9 @@ const docTemplate = `{
                     ]
                 },
                 "mode": {
+                    "description": "생략하면 MERGE",
                     "enum": [
-                        "MERGE",
-                        "REGENERATE"
+                        "MERGE"
                     ],
                     "allOf": [
                         {
@@ -1039,8 +1039,7 @@ const docTemplate = `{
                 },
                 "mode": {
                     "enum": [
-                        "MERGE",
-                        "REGENERATE"
+                        "MERGE"
                     ],
                     "allOf": [
                         {
@@ -1289,12 +1288,10 @@ const docTemplate = `{
         "model.GenerationMode": {
             "type": "string",
             "enum": [
-                "MERGE",
-                "REGENERATE"
+                "MERGE"
             ],
             "x-enum-varnames": [
-                "ModeMerge",
-                "ModeRegenerate"
+                "ModeMerge"
             ]
         },
         "model.JobStatus": {

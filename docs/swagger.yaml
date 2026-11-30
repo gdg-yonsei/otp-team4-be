@@ -39,9 +39,9 @@ definitions:
       mode:
         allOf:
         - $ref: '#/definitions/model.GenerationMode'
+        description: 생략하면 MERGE
         enum:
         - MERGE
-        - REGENERATE
         example: MERGE
     type: object
   handler.CreateGenerationResponse:
@@ -124,7 +124,6 @@ definitions:
         - $ref: '#/definitions/model.GenerationMode'
         enum:
         - MERGE
-        - REGENERATE
       status:
         allOf:
         - $ref: '#/definitions/model.JobStatus'
@@ -290,11 +289,9 @@ definitions:
   model.GenerationMode:
     enum:
     - MERGE
-    - REGENERATE
     type: string
     x-enum-varnames:
     - ModeMerge
-    - ModeRegenerate
   model.JobStatus:
     enum:
     - PENDING
@@ -530,7 +527,7 @@ paths:
       - application/json
       description: |-
         작업을 만들고 AI 에이전트 서버로 전달한다(비동기). 위키당 진행 중인 작업은 하나만 허용.
-        REGENERATE는 AI가 만들고 사람이 수정하지 않은 문서를 먼저 지운다.
+        mode는 MERGE만 있다(생략 가능): 새 대화로 새 문서를 만들고 기존 문서도 보강한다.
       parameters:
       - description: 위키 ID (UUID)
         in: path

@@ -30,8 +30,8 @@ func (s *GenerationService) Create(ctx context.Context, wikiID string, chatIDs [
 	if mode == "" {
 		mode = model.ModeMerge
 	}
-	if mode != model.ModeMerge && mode != model.ModeRegenerate {
-		return nil, apperr.BadRequest("mode는 MERGE 또는 REGENERATE여야 합니다.")
+	if mode != model.ModeMerge {
+		return nil, apperr.BadRequest("mode는 MERGE만 지원합니다.")
 	}
 	chatIDs = dedupe(chatIDs)
 	if len(chatIDs) == 0 {

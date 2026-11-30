@@ -104,12 +104,12 @@ agent/              AI 에이전트 서버 (Python, FastAPI + OpenAI) — 아래
 
 1. `PROCESSING` 보고
 2. 모든 대화 파일의 `messages`를 시간순으로 합치고(중복 제거) 2단계로 생성한다 (`app/generator.py`의 `PLAN_PROMPT`, `SYSTEM_PROMPT`)
-   - **계획**: 만들 문서 목록(제목, 카테고리, 다룰 내용)을 정한다. 참여자 전원(`EXCLUDED_SENDERS` 제외)의 `PERSON`은 코드가 보장한다.
-   - **작성**: 문서마다 한 번씩 호출해서 그 문서 하나만 자세히 쓴다 (`WRITE_CONCURRENCY`개씩 병렬, 기본 20, 최대 `MAX_PAGES`개. 추론량은 계획 `medium`, 작성 `low`). system + 대화 부분이 매번 같아서 OpenAI 프롬프트 캐시가 적용된다. 한 문서가 실패해도 나머지는 저장한다.
+   - **계획**: 새로 만들 문서(`create`)와 새 대화로 보탤 기존 문서(`update`) 목록을 정한다. 참여자 전원(`EXCLUDED_SENDERS` 제외)의 `PERSON`은 코드가 보장한다(없으면 create, 있으면 update). 기존 문서는 누가 썼든(사람이 쓰거나 고친 문서 포함) 편집 대상이다.
+   - **작성·편집**: 문서마다 한 번씩 호출해서 그 문서 하나만 자세히 쓴다. 편집은 기존 본문을 함께 넣고 "기존 내용은 그대로 두고 보태라"고 시키며, 결과가 기존보다 15% 넘게 짧아지면 다시 시도한다 (`WRITE_CONCURRENCY`개씩 병렬, 기본 20, 최대 `MAX_PAGES`개. 추론량은 계획 `medium`, 작성 `low`). system + 대화 부분이 매번 같아서 OpenAI 프롬프트 캐시가 적용된다. 한 문서가 실패해도 나머지는 저장한다.
    - 입력이 `MAX_INPUT_CHARS`를 넘으면 메시지 단위로 나눠 조각마다 계획하고, 문서는 관련 조각으로 쓴다. `MAX_CHUNKS`(기본 12, 한국어 단톡방 약 1MB)를 넘으면 실패 처리(비용 보호).
    - 섹션 구성이 틀리면 한 번 더 생성하고, 위키에 없는 제목으로 가는 `[[링크]]`는 일반 글자로 푼다.
-3. 위키에 이미 있는 제목은 건너뛰고 `POST /pages` (문서는 Markdown)
-4. `COMPLETED`(createdPageIds) 또는 `FAILED`(error) 보고
+3. 새 문서는 `POST /pages`, 기존 문서는 받아 온 `version`으로 `PATCH /pages/{id}` (그사이 누가 고쳐 409가 나면 건너뜀, 바뀐 게 없으면 저장하지 않음)
+4. `COMPLETED`(createdPageIds, updatedPageIds) 또는 `FAILED`(error) 보고
 
 ```bash
 cd agent
@@ -128,7 +128,7 @@ uv run pytest                                   # 테스트 (OpenAI 호출 없�
 - **비밀번호 변경** (`PATCH /wikis/{id}` `{"password": "..."}`): 기존 세션을 모두 무효화하고 요청자에게만 새 세션을 준다. `"password": ""`는 비밀번호 제거.
 - **위키 삭제** (`DELETE /wikis/{id}`): 문서, 대화 파일, 생성 작업, 세션까지 한 트랜잭션으로 지운다. 비밀번호 위키는 세션이 필요하다. 진행 중인 AI 작업은 막지 않으며, 그 작업은 다음 API 호출에서 404를 받고 실패한다.
 - **AI 생성**: 위키당 진행 중인 작업은 하나만 허용(`409 GENERATION_IN_PROGRESS`).
-  - `REGENERATE`: 에이전트에 요청을 보내기 전에 **AI가 만들고 사람이 수정하지 않은** 문서를 서버가 먼저 지운다. 사람이 쓰거나 고친 문서는 보존된다.
+  - 모드는 `MERGE` 하나다(`mode` 생략 가능). `REGENERATE`는 없앴다.
   - 에이전트에 전달되기 전에 서버가 재시작되면, 시작 시 다시 전달한다.
 - **문서 제목**은 위키 안에서 유일하다(`409 PAGE_TITLE_DUPLICATE`). 하위 문서는 `김철수/논란 및 사건사고` 형식.
 - **문서 수정**은 `version` 기반 낙관적 잠금. 불일치 시 `409 PAGE_VERSION_CONFLICT`. `title`, `category`도 수정 가능.
